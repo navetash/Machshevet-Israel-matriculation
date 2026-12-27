@@ -776,7 +776,7 @@ function viewQuestion(id){const q=Q[id],s=SG[q.s],tasks=tasksOf(q);
  function show(){tas.forEach(t=>t.readOnly=true);const ck=st.checks[id]=st.checks[id]||{};
   app.querySelectorAll(".task").forEach(el=>{const i=+el.dataset.k,b=tasks[i];
    $(".slot",el).innerHTML=`<div class="ans"><h5><span class="badge">מחוון</span>תשובה לפי דגם התשובות של משרד החינוך${b.ans.p?` · בספר: עמ' ${esc(b.ans.p)}`:""}</h5><p>${esc(b.ans.a)}</p><h5>נקודות מפתח – סמנו מה כתבתם</h5>
-    <div class="kp">${b.ans.k.map((p,j)=>`<label><input type="checkbox" id="kp-${id}-${i}-${j}" data-k="${i}" data-j="${j}" ${ck[i+"-"+j]?"checked":""}><span>${esc(p)}</span></label>`).join("")}</div>${sample?`<div style="margin-top:10px"><button class="btn sm" data-fb="${i}">Claude, בדוק את התשובה שלי</button><div class="fbout"></div></div>`:""}</div>`});
+    <div class="kp">${b.ans.k.map((p,j)=>`<label><input type="checkbox" id="kp-${id}-${i}-${j}" data-k="${i}" data-j="${j}" ${ck[i+"-"+j]?"checked":""}><span>${esc(p)}</span></label>`).join("")}</div>${false?`<div style="margin-top:10px"><button class="btn sm" data-fb="${i}">Claude, בדוק את התשובה שלי</button><div class="fbout"></div></div>`:""}</div>`});
   app.querySelectorAll(".kp input").forEach(c=>c.onchange=()=>{ck[c.dataset.k+"-"+c.dataset.j]=c.checked;save();meter(true)});
   app.querySelectorAll("[data-fb]").forEach(b=>b.onclick=()=>feedback(q,+b.dataset.fb,b));
   const r=st.done[id].r;
@@ -978,7 +978,9 @@ fetch("data.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
  for(const q of d.questions){Q[q.id]=q;(BY[q.s]=BY[q.s]||[]).push(q)}
  go()}).catch(e=>{console.error(e);app.innerHTML=`<p class="empty">לא הצלחתי לטעון את החומר. רעננו את העמוד.</p>`});
 }
+</script>
 
+<script src="ai-grading/client.js">
 /* PWA */
 {const ib=document.getElementById("inst");
  const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
@@ -990,5 +992,4 @@ fetch("data.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
  addEventListener("appinstalled",()=>{ib.hidden=true});
  if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 </script>
-
 </body></html>

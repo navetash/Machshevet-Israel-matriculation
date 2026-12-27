@@ -1,5 +1,5 @@
-const CACHE = "machshava-33face49d2";
-const CORE = ["./", "index.html", "data.json", "three.min.js", "manifest.webmanifest",
+const CACHE = "machshava-7882eca469";
+const CORE = ["./", "index.html", "data.json", "three.min.js", "manifest.webmanifest", "ai-grading/client.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
