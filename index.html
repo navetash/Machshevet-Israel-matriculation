@@ -789,6 +789,7 @@ function viewQuestion(id){const q=Q[id],s=SG[q.s],tasks=tasksOf(q);
  function meter(fire){const tot=app.querySelectorAll(".kp input").length,on=app.querySelectorAll(".kp input:checked").length,p=tot?on/tot:0;
   const i=$("#mtr");if(i){i.style.width=p*100+"%";$("#mtrv").textContent=Math.round(p*100)+"%"}if(fire&&tot&&on===tot)confetti()}
  if(st.done[id]&&st.done[id].rev)show();else acts();
+ installAiGrades();
 }
 async function feedback(q,k,btn){const b=tasksOf(q)[k],mine=((st.drafts[q.id]||{})[k]||"").trim(),out=btn.nextElementSibling;
  if(!mine){out.className="fb";out.textContent="כתבו תשובה לסעיף הזה קודם.";return}
@@ -808,6 +809,59 @@ ${ctx?"רקע ומקורות בשאלה:\n"+ctx+"\n":""}הסעיף: ${b.x}
  try{const r=await sample(prompt,{modelTier:"quick",onText:({text})=>{out.textContent=text}});out.textContent=r.text}
  catch(e){out.textContent=e&&e.code==="rate_limited"?"יותר מדי בקשות כרגע. נסו שוב בעוד דקה.":e&&e.code==="not_granted"?"המשוב של Claude לא אושר בעמוד הזה.":"לא הצלחתי לקבל משוב כרגע."}
  btn.disabled=false}
+
+// Set this to the deployed Worker URL, then rebuild the site.
+const AI_GRADE_ENDPOINT = "https://machshava-grading.navetash.workers.dev";
+function installAiGrades() {
+
+  const install = () => {
+    if (typeof Q === "undefined") return;
+    document.querySelectorAll(".task textarea").forEach(ta => {
+      const match = /^ta-(\d+)-(\d+)$/.exec(ta.id);
+      if (!match) return;
+      const q = Q[Number(match[1])];
+      if (!q || ![1,2,7].includes(q.ch) || ta.parentElement.querySelector(".ai-grade")) return;
+      const box = document.createElement("div");
+      box.className = "ai-grade";
+      box.style.margin = "10px 0";
+      const button = document.createElement("button");
+      button.className = "btn sm";
+      button.textContent = "בדיקת AI וציון מ־10";
+      const out = document.createElement("div");
+      out.className = "fb";
+      out.style.whiteSpace = "pre-wrap";
+      out.setAttribute("aria-live","polite");
+      box.append(button,out);
+      ta.insertAdjacentElement("afterend",box);
+      let lastAnswer = "", lastGrade = null;
+      button.onclick = async () => {
+        const answer = ta.value.trim();
+        if (!answer) { out.textContent = "כתבו תשובה קודם."; return; }
+        if (answer.length > 3000) { out.textContent = "התשובה ארוכה מדי."; return; }
+        if (answer === lastAnswer && lastGrade) { out.textContent = lastGrade; return; }
+        if (!AI_GRADE_ENDPOINT) { out.textContent = "בדיקת AI עדיין לא הוגדרה באתר."; return; }
+        button.disabled = true;
+        out.textContent = "בודק…";
+        try {
+          const res = await fetch(AI_GRADE_ENDPOINT, {
+            method:"POST", headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({id:q.id,task:Number(match[2]),answer})
+          });
+          if (res.status === 429) { out.textContent = "מכסת הבדיקות היומית הסתיימה. נסו מחר."; return; }
+          if (!res.ok) throw Error("request");
+          const g = await res.json();
+          if (!Number.isInteger(g.score) || g.score < 0 || g.score > 10) throw Error("grade");
+          lastGrade = "ציון משוער: " + g.score + "/10\nמה נכון: " + g.correct +
+            "\nמה חסר: " + g.missing + "\nטיפ: " + g.tip;
+          lastAnswer = answer;
+          out.textContent = lastGrade;
+        } catch { out.textContent = "הבדיקה לא הצליחה כרגע. נסו שוב בהמשך."; }
+        finally { button.disabled = false; }
+      };
+    });
+  };
+  install();
+}
 
 /* daily */
 function viewDaily(){const now=Date.now(),D=864e5;
@@ -978,9 +1032,7 @@ fetch("data.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
  for(const q of d.questions){Q[q.id]=q;(BY[q.s]=BY[q.s]||[]).push(q)}
  go()}).catch(e=>{console.error(e);app.innerHTML=`<p class="empty">לא הצלחתי לטעון את החומר. רעננו את העמוד.</p>`});
 }
-</script>
 
-<script src="ai-grading/client.js">
 /* PWA */
 {const ib=document.getElementById("inst");
  const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
@@ -992,4 +1044,6 @@ fetch("data.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
  addEventListener("appinstalled",()=>{ib.hidden=true});
  if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 </script>
+
+
 </body></html>
