@@ -38,7 +38,7 @@ h=h.slice(0,i)+`
  if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 `+h.slice(i);
 fs.writeFileSync(P('index.html'),h);
-const hsh=crypto.createHash('sha1').update(h+fs.readFileSync(P('data.json'),'utf8')).digest('hex').slice(0,10);
+const hsh=crypto.createHash('sha1').update(h+fs.readFileSync(P('data.json'),'utf8')+fs.readFileSync(P('ai-grading/client.js'),'utf8')).digest('hex').slice(0,10);
 let sw=fs.readFileSync(P('sw.js'),'utf8').replace(/const CACHE = "[^"]*";/,`const CACHE = "machshava-${hsh}";`);
 fs.writeFileSync(P('sw.js'),sw);
 console.log('pwa ok  index.html',Math.round(fs.statSync(P('index.html')).size/1024),'KB  cache machshava-'+hsh);
